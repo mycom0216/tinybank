@@ -1,0 +1,19 @@
+{
+  "_comment": "학습용 가상 샘플 데이터입니다. 실제 인물/계좌와 무관합니다. ref 는 이 파일 안에서만 쓰는 계좌 별칭입니다.",
+  "accounts": [
+    {"ref": "kim_chk", "customer": "김하나", "kind": "CHECKING", "daily_limit": 1000000},
+    {"ref": "kim_sav", "customer": "김하나", "kind": "SAVINGS",  "daily_limit": 500000},
+    {"ref": "lee_chk", "customer": "이두리", "kind": "CHECKING", "daily_limit": 2000000},
+    {"ref": "park_sav", "customer": "박세모", "kind": "SAVINGS", "daily_limit": 300000, "annual_rate_bp": 350}
+  ],
+  "deposits": [
+    {"to": "kim_chk", "amount": 1500000, "memo": "급여"},
+    {"to": "kim_sav", "amount": 2000000, "memo": "적금 시작"},
+    {"to": "lee_chk", "amount": 800000,  "memo": "용돈"},
+    {"to": "park_sav", "amount": 1200000, "memo": "세뱃돈"}
+  ],
+  "transfers": [
+    {"from": "kim_chk", "to": "lee_chk", "amount": 200000, "memo": "점심값 정산"},
+    {"from": "lee_chk", "to": "park_sav", "amount": 100000, "memo": "선물"}
+  ]
+}
