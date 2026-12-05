@@ -43,6 +43,7 @@ def verify_ledger(conn: sqlite3.Connection) -> VerifyReport:
     )
 
     # 2) 전체 합계 --------------------------------------------------
+    # 전체 합이 같아도 두 불균형 전표가 서로 상쇄될 수 있다. 따라서 이 결과는 전표별 검사를 대체하지 못한다.
     tot = conn.execute(
         "SELECT COALESCE(SUM(CASE WHEN direction='DEBIT'  THEN amount END), 0) AS d,"
         "       COALESCE(SUM(CASE WHEN direction='CREDIT' THEN amount END), 0) AS c FROM ledger_entries"
@@ -83,6 +84,7 @@ def verify_ledger(conn: sqlite3.Connection) -> VerifyReport:
 
     # 5) 1일 이체 사용액 정합성 -------------------------------------
     # 이체 전표의 차변(보내는 쪽) 합계를 (계좌, 날짜)별로 다시 구해 집계 테이블과 비교한다.
+    # 집계 행을 출발점으로 대조하므로, 집계 자체가 누락된 계좌·날짜는 이 검사 결과에 포함되지 않는다.
     usage_bad = conn.execute(
         "SELECT u.account_id, u.usage_date, u.total_amount AS stored,"
         "       COALESCE((SELECT SUM(le.amount) FROM ledger_entries le"
