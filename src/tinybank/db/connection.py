@@ -72,6 +72,7 @@ def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
     conn.execute("BEGIN IMMEDIATE")
     try:
         yield conn
+    # 업무 예외뿐 아니라 실행 중단에서도 이미 수행한 SQL을 되돌린 뒤 예외를 호출자에게 전달한다. 검증 실패를 성공으로 숨기지 않는 경계다.
     except BaseException:
         # 어떤 예외든(잔액 부족, 한도 초과, 버그...) 변경 사항을 전부 되돌린다.
         conn.execute("ROLLBACK")

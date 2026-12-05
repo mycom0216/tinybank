@@ -96,6 +96,7 @@ def post_transaction(
 
         # 계좌의 "늘어나는 쪽"과 같은 방향이면 잔액 증가, 반대면 감소.
         #  예) 고객 계좌(normal=CREDIT): 대변 +, 차변 -  /  현금(normal=DEBIT): 차변 +, 대변 -
+        # 차변·대변의 회계 방향과 사용자 관점의 금액 부호를 분리한다. 분개는 양수 금액 그대로 저장하고 방향이 계좌의 정상 잔액 측과 일치하는지에 따라 잔액 가감만 결정한다.
         delta = line.amount if line.direction == acc["normal_side"] else -line.amount
         new_balance = acc["balance"] + delta
 
@@ -107,6 +108,7 @@ def post_transaction(
 
         conn.execute("UPDATE accounts SET balance = ? WHERE id = ?", (new_balance, acc["id"]))
         conn.execute(
+            # 거래 후 잔액은 그 분개 직후의 스냅숏이다. 이후 거래로 현재 잔액이 달라져도 거래 내역에는 당시 값이 남는다.
             "INSERT INTO ledger_entries (transaction_id, account_id, direction, amount, balance_after)"
             " VALUES (?, ?, ?, ?, ?)",
             (tx_id, acc["id"], line.direction, line.amount, new_balance),

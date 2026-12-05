@@ -79,6 +79,7 @@ def run_monthly_interest(
                 "SELECT interest_amount, base_balance FROM interest_runs WHERE account_id = ? AND year_month = ?",
                 (acc["id"], year_month),
             ).fetchone()
+            # 재실행 시 기준 잔액도 예전 지급 내역에서 가져온다. 현재 잔액이 달라졌더라도 해당 월에 어떤 금액으로 이미 처리했는지 같은 결과를 설명할 수 있다.
             if done:
                 results.append(
                     InterestResult(acc["account_no"], year_month, done["base_balance"], done["interest_amount"], "SKIPPED")

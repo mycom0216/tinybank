@@ -118,6 +118,7 @@ def transfer(
             (src.id, today),
         ).fetchone()
         used = row["total_amount"] if row else 0
+        # 잔액이 충분해도 해당 날짜 출금 계좌의 이체 누계는 별도로 제한한다. 쓰기 트랜잭션 안에서 누계 확인과 원장 기록을 함께 해야 동시 요청이 같은 남은 한도를 두 번 사용하지 않는다.
         if used + amount > src.daily_transfer_limit:
             remaining = max(src.daily_transfer_limit - used, 0)
             raise DailyLimitExceededError(
