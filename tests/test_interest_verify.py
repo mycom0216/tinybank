@@ -122,6 +122,30 @@ class VerifyTests(BankTestCase):
         failed = [c.name for c in verify_service.verify_ledger(self.conn).checks if not c.ok]
         self.assertEqual(failed, ["1일 이체 사용액 집계 일치"])
 
+    def test_missing_usage_detected(self):
+        """원장에는 이체가 남아 있고 집계 행만 빠진 경우도 실패한다."""
+        self.conn.execute("DELETE FROM daily_transfer_usage")
+        report = verify_service.verify_ledger(self.conn)
+        self.assertFalse(report.ok)
+        self.assertEqual(
+            [(check.name, check.detail) for check in report.checks if not check.ok],
+            [("1일 이체 사용액 집계 일치", "1건 불일치")],
+        )
+
+    def test_orphan_usage_detected(self):
+        """원장에 이체가 없는 날짜의 집계 행을 찾아낸다."""
+        self.conn.execute(
+            "INSERT INTO daily_transfer_usage (account_id, usage_date, total_amount)"
+            " SELECT id, '2000-01-01', 1 FROM accounts WHERE account_no = ?",
+            (self.a,),
+        )
+        report = verify_service.verify_ledger(self.conn)
+        self.assertFalse(report.ok)
+        self.assertEqual(
+            [check.name for check in report.checks if not check.ok],
+            ["1일 이체 사용액 집계 일치"],
+        )
+
     def test_ledger_is_append_only(self):
         """원장 라인의 UPDATE/DELETE 는 트리거가 막는다."""
         with self.assertRaises(sqlite3.IntegrityError):

@@ -84,14 +84,22 @@ def verify_ledger(conn: sqlite3.Connection) -> VerifyReport:
 
     # 5) 1일 이체 사용액 정합성 -------------------------------------
     # 이체 전표의 차변(보내는 쪽) 합계를 (계좌, 날짜)별로 다시 구해 집계 테이블과 비교한다.
-    # 집계 행을 출발점으로 대조하므로, 집계 자체가 누락된 계좌·날짜는 이 검사 결과에 포함되지 않는다.
+    # 원장과 집계 양쪽의 키를 비교한다. 집계가 누락되거나 원장에 대응 행이 없는 경우도 잡는다.
     usage_bad = conn.execute(
-        "SELECT u.account_id, u.usage_date, u.total_amount AS stored,"
-        "       COALESCE((SELECT SUM(le.amount) FROM ledger_entries le"
-        "                   JOIN transactions t ON t.id = le.transaction_id"
-        "                  WHERE le.account_id = u.account_id AND le.direction = 'DEBIT'"
-        "                    AND t.tx_type = 'TRANSFER' AND t.tx_date = u.usage_date), 0) AS calc"
-        "  FROM daily_transfer_usage u WHERE stored <> calc"
+        "WITH ledger_usage AS ("
+        "  SELECT le.account_id, t.tx_date AS usage_date, SUM(le.amount) AS calc"
+        "    FROM ledger_entries le JOIN transactions t ON t.id = le.transaction_id"
+        "   WHERE le.direction = 'DEBIT' AND t.tx_type = 'TRANSFER'"
+        "   GROUP BY le.account_id, t.tx_date"
+        "), usage_keys AS ("
+        "  SELECT account_id, usage_date FROM ledger_usage"
+        "  UNION SELECT account_id, usage_date FROM daily_transfer_usage"
+        ")"
+        " SELECT k.account_id, k.usage_date FROM usage_keys k"
+        " LEFT JOIN ledger_usage l USING (account_id, usage_date)"
+        " LEFT JOIN daily_transfer_usage u USING (account_id, usage_date)"
+        " WHERE u.total_amount IS NULL OR l.calc IS NULL OR u.total_amount <> l.calc"
+        " ORDER BY k.account_id, k.usage_date"
     ).fetchall()
     report.checks.append(
         CheckResult(
