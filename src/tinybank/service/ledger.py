@@ -41,6 +41,8 @@ def validate_amount(amount: object) -> int:
     return amount
 
 
+# 복식 원장의 차변·대변이 전체 거래 기준으로 균형을 이뤄야 장부가 맞습니다.
+# 잔액 조회 결과만 보지 말고 거래의 두 방향이 한 묶음으로 남았는지 실패 시나리오에서도 확인하세요.
 def check_balanced(lines: Sequence[LedgerLine]) -> None:
     """전표 라인들의 차변 합계와 대변 합계가 같은지 검사한다.
 
